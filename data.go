@@ -1,6 +1,11 @@
-package abbr
+package abbreviation
 
-var Abbrevs = map[string]string{
+// abbreviations maps a word stem (the start of a long form) to its
+// abbreviation, e.g. "abbreviat" -> "abbrev" matches "abbreviate",
+// "abbreviated" and "abbreviation". Stems are all lowercase.
+//
+// Use Lookup to query this table, or Abbreviations for a copy of it.
+var abbreviations = map[string]string{
 	"abbreviat":            "abbrev",
 	"absolut":              "abs",
 	"account":              "acc",
@@ -12,6 +17,7 @@ var Abbrevs = map[string]string{
 	"aggregat":             "aggr",
 	"algebra":              "alg",
 	"algorithm":            "algo",
+	"allocat":              "alloc",
 	"ampersand":            "amp",
 	"ancestor":             "anc",
 	"answer":               "ans",
@@ -51,8 +57,8 @@ var Abbrevs = map[string]string{
 	"compensat":            "comp",
 	"complex":              "cop",
 	"condition":            "cond",
-	"configur":             "conf",
-	"configuration":        "conf",
+	"configur":             "config",
+	"configuration":        "config",
 	"connect":              "conn",
 	"contain":              "cont",
 	"context":              "ctx",
@@ -61,7 +67,9 @@ var Abbrevs = map[string]string{
 	"control":              "ctl",
 	"conversion":           "conv",
 	"convert":              "conv",
+	"correlat":             "corr",
 	"count":                "cnt",
+	"covarianc":            "covar",
 	"crypt":                "crypt",
 	"current":              "cur",
 	"customer":             "cust",
@@ -155,13 +163,14 @@ var Abbrevs = map[string]string{
 	"identifier":           "ident",
 	"imaginar":             "imag",
 	"immediat":             "imm",
-	"implement":            "imp",
+	"implement":            "impl",
 	"includ":               "incl",
 	"inclusion":            "incl",
 	"increment":            "inc",
 	"independent":          "indep",
 	"indicat":              "ind",
 	"indirect":             "ind",
+	"infinit":              "inf",
 	"information":          "info",
 	"initial":              "init",
 	"initialization":       "init",
@@ -202,6 +211,7 @@ var Abbrevs = map[string]string{
 	"modul":                "mod",
 	"modulo":               "mod",
 	"multipl":              "multi",
+	"multiply":             "mul",
 	"mutabl":               "mut",
 	"mutat":                "mut",
 	"mutualexclusion":      "mutex",
@@ -355,4 +365,13 @@ var Abbrevs = map[string]string{
 	"visibl":               "vis",
 	"volum":                "vol",
 	"window":               "win",
+}
+
+// newStringSet builds a membership set (map[string]struct{}) from items.
+func newStringSet(items []string) map[string]struct{} {
+	set := make(map[string]struct{}, len(items))
+	for _, item := range items {
+		set[item] = struct{}{}
+	}
+	return set
 }

@@ -1,5 +1,45 @@
 # abbreviation
-Reusable Golang library to provide functions to check the validity of abbreviations
+
+A Go library for checking the validity of abbreviated identifiers, together with a table of commonly used abbreviations and acronyms. It needs Go 1.24 or later.
+
+## Installation
+
+```sh
+go get github.com/douglasgreen/abbreviation
+```
+
+## Usage
+
+```go
+abbr, ok := abbreviation.Lookup("configuration") // "config", true
+abbr, ok = abbreviation.Lookup("frobnicate")     // "", false
+
+abbreviation.HasVowel("config")                    // true
+abbreviation.IsShortEnough("config", "configuration") // true
+abbreviation.IsSubsequence("recv", "receive")      // true
+abbreviation.IsAcronym("url", "uniform resource locator")      // true
+abbreviation.IsKnownAcronym("HTTP")                // true
+abbreviation.IsKeyword(abbreviation.Go, "goto")    // true
+abbreviation.IsKeyword(abbreviation.Go, "error")   // false: predeclared, not a keyword
+```
+
+Matching in `Lookup` is by word stem, case-insensitively: the stems in the table (such as `abbreviat`) are matched as prefixes, and the longest matching stem wins, so results are deterministic. `Lookup` returns `("", false)` when no stem matches.
+
+The table itself is available from `Abbreviations()`, which returns a copy that callers may modify freely.
+
+## API
+
+| Function | Purpose |
+| --- | --- |
+| `Lookup(word) (abbr string, ok bool)` | Find the known abbreviation for a long word, by stem prefix. |
+| `Abbreviations() map[string]string` | A copy of the stem-to-abbreviation table. |
+| `HasVowel(s)` | Whether `s` contains a vowel (`y` counts, case-insensitive). |
+| `IsSubsequence(short, long)` | Whether every rune of `short` appears in `long`, in order. |
+| `IsAcronym(short, long)` | Whether `short` is the acronym of the phrase `long`. |
+| `IsKnownAcronym(s)` | Whether `s` is a recognised IT acronym. |
+| `IsLongEnough(short)` | Whether `short` is at least `MinAbbreviationLength` (3) runes. |
+| `IsShortEnough(short, long)` | Whether `short` is at most half the rune length of `long`. |
+| `IsKeyword(lang, word)` | Whether `word` is a keyword of `Go` or `PHP`. |
 
 ## Purpose
 To list all abbreviations that I use in programs for reference.
@@ -22,7 +62,7 @@ Ready to use
 * The letters of the abbreviation need not appear in sequence in the long form, for example, recv and receive.
 
 ### Length
-* A abbreviation should be less than or equal to half the length of the original form.
+* An abbreviation should be less than or equal to half the length of the original form.
 * Abbreviations should be at least three letters long.
 
 ### Meaning
@@ -354,12 +394,9 @@ these and are not covered here.
 These are OK to use as whole words, or at the beginning or end of a camelcased word, but try not to use them in the
 middle of words due to their lack of vowels.
 * cmd = command
-* cmp = compare, comparison
 * cnt = count
 * ctl = control
 * ctx = context
-* cvt = convert
-* dst = destination
 * fld = field
 * fmt = format
 * fwd = forward
@@ -390,3 +427,22 @@ Here is a list of words that I do not abbreviate, even though some of them alrea
 * name
 * test
 * text
+
+## Development
+
+```sh
+gofmt -l .
+go vet ./...
+go test ./...
+```
+
+## Changes from the pre-module (`package abbr`) version
+
+The package was modernised to current Go conventions: it is now a proper module (`github.com/douglasgreen/abbreviation`, Go 1.24+) and the package name matches the directory. This was a breaking change; the old exported names are gone.
+
+* `abbr.LookUp(word) string` became `abbreviation.Lookup(word) (string, bool)`. Matching is now by case-insensitive stem *prefix* with the longest stem winning, instead of a substring search in Go map iteration order, so results are deterministic (previously `"deserialization"` could return either `"deser"` or `"ser"`, and `"xabbreviate"` matched). Callers no longer need to lower-case the word first.
+* `abbr.AllLetters` became `abbreviation.IsSubsequence`. It no longer reuses a matched rune (so `"aa"` is not a subsequence of `"abc"`) and no longer mixes byte and rune lengths.
+* `HasVowel`, `IsLongEnough` and `IsShortEnough` are now case-insensitive and measured in runes instead of bytes; `IsAcronym` is case-insensitive, splits words on any whitespace, and handles multibyte first letters.
+* `abbr.Abbrevs`, `abbr.Acronyms` and `abbr.Keywords` are no longer exported mutable maps. Use `Lookup`/`Abbreviations()` (a copy), `IsKnownAcronym`, and `IsKeyword(lang, word)` with the typed `abbreviation.Go` / `abbreviation.PHP` languages.
+* Bugs in the Go keyword table are fixed: `error` and `string` are predeclared identifiers, not keywords, and have been removed. The PHP table now includes the PHP 8 keywords `enum`, `fn`, `match`, `readonly` and `xor`.
+* Data corrections aligning the table with the list above: `conf` → `config`, `imp` → `impl`, and the previously missing entries `alloc`, `corr`, `covar`, `inf` and `mul` were added. The conflicting `cmp`, `cvt` and `dst` aliases were removed from "Not in combination" (the table uses `comp`, `conv` and `dest`).
